@@ -4,10 +4,14 @@ test('каталог містить шість товарів', async ({ invento
   await expect(inventoryPage.cards).toHaveCount(6);
 });
 
-test('додавання товару оновлює лічильник кошика', async ({ inventoryPage }) => {
-  await inventoryPage.product('Sauce Labs Backpack').addToCart();
-  await expect(inventoryPage.header.cartBadge).toHaveText('1');
-});
+test(
+  'додавання товару оновлює лічильник кошика',
+  { tag: '@smoke' },
+  async ({ inventoryPage }) => {
+    await inventoryPage.product('Sauce Labs Backpack').addToCart();
+    await expect(inventoryPage.header.cartBadge).toHaveText('1');
+  },
+);
 
 test('сортування за зростанням ціни', async ({ inventoryPage }) => {
   await inventoryPage.sortBy('lohi');

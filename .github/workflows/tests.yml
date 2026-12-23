@@ -1,0 +1,135 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci
+      - run: npm ci
+        working-directory: api
+      - run: npm ci
+        working-directory: ui
+      - run: npm ci
+        working-directory: ui-internet
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npx tsc --noEmit
+        working-directory: ui
+      - run: npm run coverage
+      - run: npm test
+        working-directory: api
+
+  # Варіант 7: швидкий зворотний зв'язок лише за зміненими файлами тестів
+  changed:
+    if: github.event_name == 'pull_request'
+    needs: quick
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    defaults:
+      run:
+        working-directory: ui
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # для порівняння потрібна історія базової гілки
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npm ci
+      - run: npx playwright test --only-changed="origin/$BASE_REF" --pass-with-no-tests --grep-invert @visual
+        env:
+          BASE_REF: ${{ github.base_ref }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: changed-report
+          path: ui/playwright-report/
+          retention-days: 7
+
+  smoke:
+    needs: quick
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    defaults:
+      run:
+        working-directory: ui
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npx playwright test --grep @smoke
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-report
+          path: ui/playwright-report/
+          retention-days: 7
+
+  regression:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    defaults:
+      run:
+        working-directory: ui
+    env:
+      HOME: /root
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=blob --grep-invert @visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-${{ matrix.shard }}
+          path: ui/blob-report/
+
+  report:
+    needs: regression
+    if: always() && needs.regression.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blob-*
+          path: ui/all-blob-reports
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter=html ./all-blob-reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-report
+          path: ui/playwright-report/
