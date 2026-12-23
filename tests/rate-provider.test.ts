@@ -45,4 +45,12 @@ describe('HttpRateProvider', () => {
     server.use(http.get(RATE_URL, () => HttpResponse.error()));
     await expect(provider.getRate('USD', 'UAH')).rejects.toThrow();
   });
+
+  it('запит до неописаної адреси не виходить у реальну мережу', async () => {
+    const error = await fetch('https://unhandled.example.com/x').catch(
+      (e: Error) => e,
+    );
+    expect(String((error as Error).cause ?? error)).not.toContain('ENOTFOUND');
+    expect(error).toBeInstanceOf(Error);
+  });
 });
