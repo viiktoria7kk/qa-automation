@@ -4,3 +4,10 @@ import { calcTransferFee } from '../src/transfer-fee';
 it.each([0, -1, NaN])('відхиляє суму переказу %s', (amount) => {
   expect(() => calcTransferFee(amount)).toThrow('INVALID_AMOUNT');
 });
+
+it.each([
+  [1000, 10],
+  [2000, 20],
+])('комісія за %i грн становить %i грн', (amount, expected) => {
+  expect(calcTransferFee(amount)).toBeCloseTo(expected, 2);
+});
