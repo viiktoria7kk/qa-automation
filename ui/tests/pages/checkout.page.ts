@@ -4,6 +4,8 @@ import { type Customer } from '../data/factories';
 export class CheckoutPage {
   readonly completeHeader: Locator;
   readonly error: Locator;
+  readonly overviewItems: Locator;
+  readonly subtotal: Locator;
   private readonly firstName: Locator;
   private readonly lastName: Locator;
   private readonly postalCode: Locator;
@@ -13,6 +15,8 @@ export class CheckoutPage {
   constructor(page: Page) {
     this.completeHeader = page.locator('[data-test="complete-header"]');
     this.error = page.locator('[data-test="error"]');
+    this.overviewItems = page.locator('[data-test="inventory-item-name"]');
+    this.subtotal = page.locator('[data-test="subtotal-label"]');
     this.firstName = page.getByPlaceholder('First Name');
     this.lastName = page.getByPlaceholder('Last Name');
     this.postalCode = page.getByPlaceholder('Zip/Postal Code');
