@@ -13,6 +13,7 @@ interface Order {
   tier: Tier;
   items: Item[];
   subtotal: number;
+  shipping: number;
   total: number;
   createdAt: string;
 }
@@ -34,8 +35,26 @@ const USERS = [
 const DISCOUNT: Record<Tier, number> = { basic: 0, silver: 0.05, gold: 0.1 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function toPublic({ ownerId, ...rest }: Order) {
+function toPublic({ ownerId, shipping, ...rest }: Order) {
   return rest;
+}
+
+function formatReceipt(order: Order): string {
+  const money = (n: number) => `${n.toFixed(2)} грн`;
+  const discount = round2(order.subtotal + order.shipping - order.total);
+  return [
+    'ЧЕК',
+    `Замовлення: ${order.id}`,
+    `Дата: ${order.createdAt}`,
+    ...order.items.map(
+      (i) => `${i.sku} x ${i.qty} = ${money(round2(i.price * i.qty))}`,
+    ),
+    `Сума: ${money(order.subtotal)}`,
+    `Знижка: ${money(discount)}`,
+    `Доставка: ${money(order.shipping)}`,
+    `До сплати: ${money(order.total)}`,
+    '',
+  ].join('\n');
 }
 
 export function createApp() {
@@ -78,7 +97,8 @@ export function createApp() {
     let rate = DISCOUNT[user.tier as Tier];
     if (subtotal >= 2000) rate += 0.05;
     const afterDiscount = round2(subtotal * (1 - Math.min(rate, 0.25)));
-    const total = round2(afterDiscount + (afterDiscount >= 1000 ? 0 : 60));
+    const shipping = afterDiscount >= 1000 ? 0 : 60;
+    const total = round2(afterDiscount + shipping);
 
     const order: Order = {
       id: randomUUID(),
@@ -87,6 +107,7 @@ export function createApp() {
       items,
       subtotal,
       total,
+      shipping,
       createdAt: new Date().toISOString(),
     };
     orders.set(order.id, order);
@@ -106,6 +127,24 @@ export function createApp() {
       return res.status(404).json({ code: 'NOT_FOUND' });
     }
     res.json(toPublic(order));
+  });
+
+  app.get('/orders/:id/receipt', (req, res) => {
+    const order = orders.get(req.params.id);
+    if (!order || order.ownerId !== res.locals.user.id) {
+      return res.status(404).json({ code: 'NOT_FOUND' });
+    }
+    const format = req.query.format ?? 'txt';
+    if (format !== 'txt') {
+      return res.status(400).json({ code: 'UNSUPPORTED_FORMAT' });
+    }
+    res
+      .type('text/plain')
+      .set(
+        'Content-Disposition',
+        `attachment; filename="receipt-${order.id}.txt"`,
+      )
+      .send(formatReceipt(order));
   });
 
   app.delete('/orders/:id', (req, res) => {
