@@ -28,3 +28,14 @@ it.each([
 ])('максимальна комісія: %d → %d', (amount, expected) => {
   expect(calcTransferFee(amount)).toBeCloseTo(expected, 2);
 });
+
+it('сума рівно 50 000 грн не потребує додаткової перевірки', () => {
+  expect(calcTransferFee(50000)).toBe(150);
+});
+
+it.each([50000.01, 50001])(
+  'сума %d потребує додаткової перевірки',
+  (amount) => {
+    expect(() => calcTransferFee(amount)).toThrow('ADDITIONAL_CHECK_REQUIRED');
+  },
+);
