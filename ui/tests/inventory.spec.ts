@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 
-test('каталог містить шість товарів', async ({ inventoryPage }) => {
-  await expect(inventoryPage.cards).toHaveCount(6);
+test('каталог містить сім товарів (навмисна помилка)', async ({ inventoryPage }) => {
+  await expect(inventoryPage.cards).toHaveCount(7);
 });
 
 test(
