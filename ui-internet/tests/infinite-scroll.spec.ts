@@ -1,39 +1,35 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Нескінченне прокручування', () => {
-  // Абзаци не мають ролі чи тестового атрибута; клас jscroll-added
-  // додає сама бібліотека прокручування
-  const paragraphs = (page: Page) => page.locator('.jscroll-added');
-
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/infinite_scroll');
-    await expect(paragraphs(page).first()).toBeAttached();
+  test.beforeEach(async ({ infiniteScrollPage }) => {
+    await expect(infiniteScrollPage.paragraphs.first()).toBeAttached();
   });
 
   test('прокручування збільшує кількість абзаців щонайменше втричі', async ({
-    page,
+    infiniteScrollPage,
   }) => {
-    const initial = await paragraphs(page).count();
-
+    const initial = await infiniteScrollPage.paragraphs.count();
     await expect(async () => {
-      await page.mouse.wheel(0, 5_000);
-      expect(await paragraphs(page).count()).toBeGreaterThanOrEqual(
-        initial * 3,
-      );
+      await infiniteScrollPage.scrollDown();
+      expect(
+        await infiniteScrollPage.paragraphs.count(),
+      ).toBeGreaterThanOrEqual(initial * 3);
     }).toPass({ timeout: 30_000 });
   });
 
   test('прокручування додає новий абзац, а попередні лишаються', async ({
-    page,
+    infiniteScrollPage,
   }) => {
-    const first = paragraphs(page).first();
-    const text = await first.innerText();
-    const initial = await paragraphs(page).count();
+    const { paragraphs } = infiniteScrollPage;
+    const text = await paragraphs.first().innerText();
+    const initial = await paragraphs.count();
 
-    await paragraphs(page).last().scrollIntoViewIfNeeded();
-    await page.mouse.wheel(0, 5_000);
-
-    await expect(paragraphs(page).nth(initial)).not.toBeEmpty();
-    await expect(first).toContainText(text.trim().slice(0, 40));
+    // Стенд може пропустити одне прокручування, поки вантажиться попередній
+    // абзац, тому дія повторюється разом із перевіркою
+    await expect(async () => {
+      await infiniteScrollPage.scrollDown();
+      expect(await paragraphs.count()).toBeGreaterThan(initial);
+    }).toPass({ timeout: 30_000 });
+    await expect(paragraphs.first()).toContainText(text.trim().slice(0, 40));
   });
 });

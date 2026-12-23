@@ -1,29 +1,14 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
-test('відкриття посилання в новій вкладці', async ({ page, context }) => {
-  await page.goto('/windows');
+test('відкриття посилання в новій вкладці', async ({ windowsPage }) => {
+  const opened = await windowsPage.openNewWindow();
 
-  const pagePromise = context.waitForEvent('page');
-  await page.getByRole('link', { name: 'Click Here' }).click();
-  const newPage = await pagePromise;
-
-  await newPage.waitForLoadState();
-  await expect(newPage.locator('h3')).toHaveText('New Window');
-
+  await expect(opened.heading).toHaveText('New Window');
   // Вихідна вкладка залишається доступною
-  await expect(page.locator('h3')).toHaveText('Opening a new window');
-
-  await newPage.close();
+  await expect(windowsPage.heading).toHaveText('Opening a new window');
 });
 
-test('введення тексту у вбудованому редакторі', async ({ page }) => {
-  await page.goto('/iframe');
-
-  const editor = page.frameLocator('#mce_0_ifr').locator('#tinymce');
-
-  await editor.click();
-  await page.keyboard.press('Control+A');
-  await page.keyboard.type('Текст, уведений автотестом');
-
-  await expect(editor).toContainText('Текст, уведений автотестом');
+test('введення тексту у вбудованому редакторі', async ({ editorPage }) => {
+  await editorPage.replaceText('Текст, уведений автотестом');
+  await expect(editorPage.body).toHaveText('Текст, уведений автотестом');
 });

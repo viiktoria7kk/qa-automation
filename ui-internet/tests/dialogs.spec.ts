@@ -1,38 +1,34 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Діалоги JavaScript', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/javascript_alerts');
-  });
-
-  test('просте повідомлення', async ({ page }) => {
+  test('просте повідомлення', async ({ page, dialogsPage }) => {
     page.once('dialog', async (dialog) => {
       expect(dialog.type()).toBe('alert');
       expect(dialog.message()).toBe('I am a JS Alert');
       await dialog.accept();
     });
 
-    await page.getByRole('button', { name: 'Click for JS Alert' }).click();
+    await dialogsPage.trigger('Alert');
 
-    await expect(page.locator('#result')).toHaveText(
+    await expect(dialogsPage.result).toHaveText(
       'You successfully clicked an alert',
     );
   });
 
-  test('скасування підтвердження', async ({ page }) => {
+  test('скасування підтвердження', async ({ page, dialogsPage }) => {
     page.once('dialog', (dialog) => dialog.dismiss());
 
-    await page.getByRole('button', { name: 'Click for JS Confirm' }).click();
+    await dialogsPage.trigger('Confirm');
 
-    await expect(page.locator('#result')).toHaveText('You clicked: Cancel');
+    await expect(dialogsPage.result).toHaveText('You clicked: Cancel');
   });
 
-  test('введення значення у запиті', async ({ page }) => {
+  test('введення значення у запиті', async ({ page, dialogsPage }) => {
     page.once('dialog', (dialog) => dialog.accept('Тестове значення'));
 
-    await page.getByRole('button', { name: 'Click for JS Prompt' }).click();
+    await dialogsPage.trigger('Prompt');
 
-    await expect(page.locator('#result')).toHaveText(
+    await expect(dialogsPage.result).toHaveText(
       'You entered: Тестове значення',
     );
   });
