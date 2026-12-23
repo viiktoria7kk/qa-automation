@@ -20,3 +20,11 @@ it.each([
 ])('мінімальна комісія: %d → %d', (amount, expected) => {
   expect(calcTransferFee(amount)).toBeCloseTo(expected, 2);
 });
+
+it.each([
+  [14999, 149.99],
+  [15000, 150],
+  [15001, 150],
+])('максимальна комісія: %d → %d', (amount, expected) => {
+  expect(calcTransferFee(amount)).toBeCloseTo(expected, 2);
+});
