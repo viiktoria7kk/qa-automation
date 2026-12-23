@@ -39,3 +39,10 @@ it.each([50000.01, 50001])(
     expect(() => calcTransferFee(amount)).toThrow('ADDITIONAL_CHECK_REQUIRED');
   },
 );
+
+it.each([
+  [1234.56, 12.35],
+  [777.77, 7.78],
+])('заокруглює комісію до копійок: %d → %d', (amount, expected) => {
+  expect(calcTransferFee(amount)).toBe(expected);
+});
