@@ -16,9 +16,10 @@ export function calcParkingFee(
     throw new Error('INVALID_DURATION');
   }
   if (minutes <= FREE_MINUTES) return 0;
-  if (minutes <= 60) return FIRST_HOUR_FEE;
 
-  const extraHours = Math.ceil((minutes - 60) / 60);
-  const fee = FIRST_HOUR_FEE + extraHours * EXTRA_HOUR_FEE;
-  return Math.min(fee, DAILY_CAP);
+  const extraHours = Math.max(0, Math.ceil((minutes - 60) / 60));
+  let fee = Math.min(FIRST_HOUR_FEE + extraHours * EXTRA_HOUR_FEE, DAILY_CAP);
+
+  if (options.night) fee = fee / 2;
+  return fee;
 }
