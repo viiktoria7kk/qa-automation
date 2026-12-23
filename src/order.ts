@@ -58,3 +58,22 @@ export function calcOrderTotal(
   const afterDiscount = round2(subtotal * (1 - rate));
   return round2(afterDiscount + calcShipping(afterDiscount));
 }
+
+export type Region = 'local' | 'west' | 'center' | 'east';
+
+const DELIVERY_DAYS: Record<Region, number> = {
+  local: 2,
+  west: 3,
+  center: 4,
+  east: 5,
+};
+const EXPRESS_SAVES_DAYS = 2;
+const MIN_DELIVERY_DAYS = 1;
+
+export function estimateDelivery(region: Region, isExpress = false): number {
+  if (!Object.hasOwn(DELIVERY_DAYS, region)) throw new Error('UNKNOWN_REGION');
+  const days = DELIVERY_DAYS[region];
+  return isExpress
+    ? Math.max(days - EXPRESS_SAVES_DAYS, MIN_DELIVERY_DAYS)
+    : days;
+}
