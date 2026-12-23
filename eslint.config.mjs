@@ -24,6 +24,7 @@ export default tseslint.config(
       '**/dist/',
       '**/playwright-report/',
       '**/test-results/',
+      '**/allure-report/',
     ],
   },
 );

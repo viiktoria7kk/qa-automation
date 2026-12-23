@@ -9,14 +9,15 @@ test.describe('Вхід до системи', () => {
     await loginPage.open();
   });
 
-  test('користувач із коректними даними потрапляє до каталогу', async ({
-    page,
-    loginPage,
-  }) => {
-    const { username, password } = USERS.standard;
-    await loginPage.loginAs(username, password);
-    await expect(page).toHaveURL(/inventory\.html/);
-  });
+  test(
+    'користувач із коректними даними потрапляє до каталогу',
+    { tag: '@smoke' },
+    async ({ page, loginPage }) => {
+      const { username, password } = USERS.standard;
+      await loginPage.loginAs(username, password);
+      await expect(page).toHaveURL(/inventory\.html/);
+    },
+  );
 
   test('заблокований користувач отримує повідомлення про помилку', async ({
     page,
