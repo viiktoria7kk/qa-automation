@@ -5,6 +5,10 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,
+  // Еталони створено в контейнері, тож візуальні тести вмикаються лише явно
+  grepInvert: process.env.VISUAL ? undefined : /@visual/,
+  // Один еталон для всіх ОС: його дійсність визначає образ, а не платформа
+  snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }], ['allure-playwright']],
