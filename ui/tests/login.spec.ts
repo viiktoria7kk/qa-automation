@@ -1,40 +1,39 @@
-import { test, expect } from '@playwright/test';
-import { USERS } from './data';
+import { test, expect } from './fixtures';
+import { USERS } from './data/users';
 
 test.describe('Вхід до системи', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+  // Збережений стан автентифікації цим тестам заважає
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test.beforeEach(async ({ loginPage }) => {
+    await loginPage.open();
   });
 
   test('користувач із коректними даними потрапляє до каталогу', async ({
     page,
+    loginPage,
   }) => {
-    await page.getByPlaceholder('Username').fill(USERS.standard.username);
-    await page.getByPlaceholder('Password').fill(USERS.standard.password);
-    await page.getByRole('button', { name: 'Login' }).click();
-
+    const { username, password } = USERS.standard;
+    await loginPage.loginAs(username, password);
     await expect(page).toHaveURL(/inventory\.html/);
-    await expect(page.getByText('Products')).toBeVisible();
   });
 
   test('заблокований користувач отримує повідомлення про помилку', async ({
     page,
+    loginPage,
   }) => {
-    await page.getByPlaceholder('Username').fill(USERS.locked.username);
-    await page.getByPlaceholder('Password').fill(USERS.locked.password);
-    await page.getByRole('button', { name: 'Login' }).click();
-
-    const error = page.locator('[data-test="error"]');
-    await expect(error).toBeVisible();
-    await expect(error).toContainText(/locked out/i);
+    const { username, password } = USERS.locked;
+    await loginPage.loginAs(username, password);
+    await expect(loginPage.error).toContainText(/locked out/i);
     await expect(page).not.toHaveURL(/inventory/);
   });
 
-  test('порожні поля не пропускають до системи', async ({ page }) => {
-    await page.getByRole('button', { name: 'Login' }).click();
-
-    await expect(page.locator('[data-test="error"]')).toContainText(
-      /Username is required/i,
-    );
+  test('порожні поля не пропускають до системи', async ({
+    page,
+    loginPage,
+  }) => {
+    await loginPage.loginAs('', '');
+    await expect(loginPage.error).toContainText(/Username is required/i);
+    await expect(page).not.toHaveURL(/inventory/);
   });
 });

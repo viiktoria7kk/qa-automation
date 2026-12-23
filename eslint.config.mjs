@@ -8,10 +8,22 @@ export default tseslint.config(
     files: ['**/*.ts'],
     rules: {
       'no-console': 'warn',
-      '@typescript-eslint/no-unused-vars': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { ignoreRestSiblings: true },
+      ],
+      // фікстури Playwright без залежностей оголошуються як ({}, use)
+      'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
     },
   },
+  { files: ['api/src/server.ts'], rules: { 'no-console': 'off' } },
   {
-    ignores: ['node_modules/', 'coverage/', 'dist/'],
+    ignores: [
+      '**/node_modules/',
+      '**/coverage/',
+      '**/dist/',
+      '**/playwright-report/',
+      '**/test-results/',
+    ],
   },
 );

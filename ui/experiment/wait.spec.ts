@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { appendFileSync } from 'node:fs';
-import { USERS } from '../tests/data';
+import { USERS } from '../tests/data/users';
 
 const OUT = process.env.EXP_OUT ?? 'experiment/results.csv';
 
