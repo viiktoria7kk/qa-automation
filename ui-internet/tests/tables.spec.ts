@@ -1,41 +1,36 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Таблиця даних', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/tables');
+  test('таблиця містить очікувану кількість рядків', async ({ tablesPage }) => {
+    await expect(tablesPage.rows).toHaveCount(4);
   });
 
-  test('таблиця містить очікувану кількість рядків', async ({ page }) => {
-    await expect(page.locator('#table1 tbody tr')).toHaveCount(4);
+  test('пошук рядка за вмістом комірки', async ({ tablesPage }) => {
+    const row = tablesPage.row('Conway');
+    await expect(row.email).toHaveText('tconway@earthlink.net');
+    await expect(row.due).toHaveText('$50.00');
   });
 
-  test('пошук рядка за вмістом комірки', async ({ page }) => {
-    const row = page.locator('#table1 tbody tr').filter({ hasText: 'Conway' });
-
-    await expect(row.locator('td').nth(2)).toHaveText('tconway@earthlink.net');
-    await expect(row.locator('td').nth(3)).toHaveText('$50.00');
-  });
-
-  test('сортування за прізвищем упорядковує стовпець', async ({ page }) => {
-    await page.locator('#table1 thead th').first().click();
-
-    const surnames = page.locator('#table1 tbody tr td:first-child');
-
+  test('сортування за прізвищем упорядковує стовпець', async ({
+    tablesPage,
+  }) => {
+    await tablesPage.sortBySurname();
     // Сортування асинхронне, тому перевірка має повторюватися
-    await expect(surnames).toHaveText(['Bach', 'Conway', 'Doe', 'Smith']);
+    await expect(tablesPage.surnames).toHaveText([
+      'Bach',
+      'Conway',
+      'Doe',
+      'Smith',
+    ]);
   });
 
-  test('сума значень стовпця відповідає очікуваній', async ({ page }) => {
-    await expect(page.locator('#table1 tbody tr')).toHaveCount(4);
-
-    const amounts = await page
-      .locator('#table1 tbody tr td:nth-child(4)')
-      .allTextContents();
-
-    const total = amounts
-      .map((t) => Number(t.replace('$', '')))
-      .reduce((sum, n) => sum + n, 0);
-
+  test('сума значень стовпця відповідає очікуваній', async ({ tablesPage }) => {
+    await expect(tablesPage.rows).toHaveCount(4);
+    const amounts = await tablesPage.dues.allTextContents();
+    const total = amounts.reduce(
+      (sum, t) => sum + Number(t.replace('$', '')),
+      0,
+    );
     // 51 + 50 + 100 + 50
     expect(total).toBeCloseTo(251, 2);
   });
